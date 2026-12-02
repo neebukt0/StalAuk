@@ -1,11 +1,13 @@
 import sqlite3
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from backend.app.db.database import get_connection
-from backend.app.shema.schemas import UserCreate, UserResponse
-from backend.app.options.security import hash_password
+from backend.app.shema.schemas import TokenResponse, UserCreate, UserLogin, UserResponse
+from backend.app.options.jwt_users import decode, encode
+from backend.app.options.security import hash_password, verify_password
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -19,11 +21,36 @@ def connection_dependency():
 
 
 ConnectionDep = Annotated[sqlite3.Connection, Depends(connection_dependency)]
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def auth_required(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> dict[str, Any]:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+        )
+    try:
+        decoded_jwt = decode(credentials.credentials)
+    except Exception as error:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        ) from error
+
+    if decoded_jwt.get("id") is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token",
+        )
+    return decoded_jwt
 
 
 @router.post(
     "/register",
-    response_model=UserResponse,
+    response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Register a new user",
 )
@@ -52,4 +79,47 @@ def register_user(user: UserCreate, connection: ConnectionDep):
         "SELECT id, email, username, created_at FROM users WHERE id = ?",
         (cursor.lastrowid,),
     ).fetchone()
+    user = UserResponse.model_validate(dict(row))
+    token = encode({"username": user.username, "id": user.id})
+    return TokenResponse(access_token=token, user=user)
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Login user",
+)
+def login_user(user: UserLogin, connection: ConnectionDep):
+    row = connection.execute(
+        "SELECT id, email, username, password_hash, created_at FROM users WHERE email = ?",
+        (user.email,),
+    ).fetchone()
+    if row is None or not verify_password(user.password, row["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+    response_user = UserResponse.model_validate(dict(row))
+    token = encode({"username": response_user.username, "id": response_user.id})
+    return TokenResponse(access_token=token, user=response_user)
+
+
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    summary="Get current authenticated user",
+)
+def read_current_user(
+    decoded_jwt: Annotated[dict[str, Any], Depends(auth_required)],
+    connection: ConnectionDep,
+):
+    row = connection.execute(
+        "SELECT id, email, username, created_at FROM users WHERE id = ?",
+        (decoded_jwt["id"],),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User not found",
+        )
     return UserResponse.model_validate(dict(row))

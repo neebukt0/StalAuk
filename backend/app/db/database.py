@@ -1,7 +1,12 @@
 import sqlite3
-from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parents[1] / "app.db"
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DB_PATH = eval(os.getenv("DB_PATH"))
 
 
 def get_connection() -> sqlite3.Connection:
