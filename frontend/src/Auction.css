@@ -1,7 +1,7 @@
 .auction-page {
-  width: min(100%, 1300px);
+  width: min(100%, 760px);
   margin: 0 auto;
-  padding: 24px;
+  padding: 32px 24px;
   display: grid;
   gap: 20px;
 }
@@ -10,38 +10,54 @@
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(24, 34, 48, 0.08);
   border-radius: 18px;
-  padding: 22px;
+  padding: 26px;
   box-shadow: 0 12px 36px rgba(28, 45, 66, 0.08);
 }
 
-.panel-header {
-  margin-bottom: 18px;
+.panel h1 {
+  font-size: clamp(1.8rem, 4vw, 2.3rem);
 }
 
-.panel-header.row {
+.panel h2 {
+  margin: 2px 0 10px;
+  font-size: 1.5rem;
+}
+
+.panel .muted {
+  margin: 10px 0 0;
+}
+
+.panel-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 14px;
 }
 
-.panel h1 {
-  font-size: 2rem;
-}
-
-.panel h2 {
+.panel-header h2 {
   margin: 0;
-  font-size: 1.2rem;
 }
 
-.panel .muted {
-  margin: 6px 0 0;
+.search-form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-top: 22px;
 }
 
-.controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+.search-form label {
+  flex: 1 1 260px;
+}
+
+.search-form label.region-field {
+  flex: 0 0 130px;
+}
+
+.search-form button {
+  margin: 0;
+  min-height: 46px;
+  white-space: nowrap;
 }
 
 select {
@@ -59,115 +75,106 @@ select:focus {
   box-shadow: 0 0 0 4px rgba(74, 144, 226, 0.15);
 }
 
-.actions {
+.message {
+  margin-top: 16px;
+}
+
+.item-card {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.actions button {
-  margin-top: 0;
-}
-
-button.secondary {
-  background: #e8f1fb;
-  color: #1d6fd8;
-}
-
-button.secondary:hover:not(:disabled) {
-  background: #d9e9fa;
-}
-
-.auction-grid {
-  display: grid;
-  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  align-items: center;
   gap: 20px;
-  align-items: start;
 }
 
-@media (max-width: 900px) {
-  .auction-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.items-list {
+.item-badge {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
   display: grid;
-  gap: 6px;
-  max-height: 480px;
-  overflow-y: auto;
-  margin-top: 14px;
-  padding-right: 4px;
-}
-
-button.item-row {
-  width: 100%;
-  margin: 0;
-  padding: 10px 12px;
-  text-align: left;
-  display: grid;
-  gap: 2px;
-  background: #f6f9fd;
-  color: #182230;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  transform: none;
-}
-
-button.item-row:hover:not(:disabled) {
-  background: #e8f1fb;
-  transform: none;
-}
-
-button.item-row.active {
-  border-color: #4a90e2;
-  background: #e8f1fb;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #dcecff, #b9d8ff);
+  color: #1d6fd8;
+  font-size: 1.8rem;
+  font-weight: 800;
 }
 
 .item-id {
-  font-weight: 700;
-  font-size: 0.82rem;
+  margin: 0;
   color: #1d6fd8;
-}
-
-.item-name {
-  font-size: 0.9rem;
-}
-
-.lot-item {
-  display: grid;
-  gap: 2px;
-}
-
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  margin-top: 14px;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.88rem;
-}
-
-th,
-td {
-  padding: 10px 12px;
-  border-bottom: 1px solid rgba(24, 34, 48, 0.08);
-  text-align: left;
-  white-space: nowrap;
-}
-
-th {
-  color: #546273;
+  font-size: 0.82rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.item-card h2 {
+  margin: 4px 0 10px;
+}
+
+.item-color {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e8f1fb;
+  color: #1d6fd8;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.lots-list {
+  display: grid;
+  gap: 10px;
+}
+
+.lot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid rgba(24, 34, 48, 0.08);
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.lot-price {
+  margin: 0;
+  color: #182230;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.lot-label {
+  color: #7a8796;
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-tbody tr:hover {
-  background: #f6f9fd;
+.lot-info {
+  display: grid;
+  gap: 2px;
+  color: #546273;
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-form label.region-field {
+    flex: 1 1 auto;
+  }
+
+  .lot-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lot-info {
+    text-align: left;
+  }
 }

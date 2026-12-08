@@ -46,7 +46,9 @@ api.interceptors.response.use(
       message = error.message
     }
 
-    return Promise.reject(new Error(message))
+    const requestError = new Error(message)
+    requestError.status = error.response?.status
+    return Promise.reject(requestError)
   },
 )
 
@@ -62,26 +64,16 @@ export function getCurrentUser() {
   return api.get('/users/me').then((response) => response.data)
 }
 
-export function getAuctionRegions() {
-  return api.get('/auction/regions').then((response) => response.data)
+export function findItemByName(name) {
+  return api.get('/auction/item', { params: { name } }).then((response) => response.data)
 }
 
-export function getRegionItems(region, params = {}) {
-  return api.get(`/auction/${region}/items`, { params }).then((response) => response.data)
+export function findItemByNamePost(name) {
+  return api.post('/auction/item', { name }).then((response) => response.data)
 }
 
-export function getRegionAuction(region, params = {}) {
-  return api.get(`/auction/${region}`, { params }).then((response) => response.data)
-}
-
-export function getItemLots(region, item, params = {}) {
+export function getItemLots(name, region) {
   return api
-    .get(`/auction/${region}/lots/${item}`, { params })
-    .then((response) => response.data)
-}
-
-export function getItemHistory(region, item, params = {}) {
-  return api
-    .get(`/auction/${region}/history/${item}`, { params })
+    .get('/auction/lots', { params: { name, region } })
     .then((response) => response.data)
 }
