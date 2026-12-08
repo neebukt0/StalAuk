@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import AuctionPage from './AuctionPage'
 import AuthPage from './AuthPage'
+import Navbar from './Navbar'
 import { loginUser, registerUser, storeToken } from './api'
 import './App.css'
 
@@ -13,17 +15,21 @@ function submitAndStore(action) {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route
-        path="/register"
-        element={<AuthPage mode="register" onSubmit={submitAndStore(registerUser)} />}
-      />
-      <Route
-        path="/login"
-        element={<AuthPage mode="login" onSubmit={submitAndStore(loginUser)} />}
-      />
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
+    <>
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Navigate to="/auction" replace />} />
+        <Route path="/auction" element={<AuctionPage />} />
+        <Route
+          path="/register"
+          element={<AuthPage mode="register" onSubmit={submitAndStore(registerUser)} />}
+        />
+        <Route
+          path="/login"
+          element={<AuthPage mode="login" onSubmit={submitAndStore(loginUser)} />}
+        />
+        <Route path="*" element={<Navigate to="/auction" replace />} />
+      </Routes>
+    </>
   )
 }

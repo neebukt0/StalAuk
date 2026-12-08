@@ -61,3 +61,27 @@ export function loginUser(payload) {
 export function getCurrentUser() {
   return api.get('/users/me').then((response) => response.data)
 }
+
+export function getAuctionRegions() {
+  return api.get('/auction/regions').then((response) => response.data)
+}
+
+export function getRegionItems(region, params = {}) {
+  return api.get(`/auction/${region}/items`, { params }).then((response) => response.data)
+}
+
+export function getRegionAuction(region, params = {}) {
+  return api.get(`/auction/${region}`, { params }).then((response) => response.data)
+}
+
+export function getItemLots(region, item, params = {}) {
+  return api
+    .get(`/auction/${region}/lots/${item}`, { params })
+    .then((response) => response.data)
+}
+
+export function getItemHistory(region, item, params = {}) {
+  return api
+    .get(`/auction/${region}/history/${item}`, { params })
+    .then((response) => response.data)
+}

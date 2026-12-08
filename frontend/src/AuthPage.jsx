@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 export default function AuthPage({ mode, onSubmit }) {
+  const navigate = useNavigate()
   const isRegister = mode === 'register'
   const [form, setForm] = useState({
     email: '',
@@ -29,6 +30,7 @@ export default function AuthPage({ mode, onSubmit }) {
         : { email: form.email, password: form.password }
       const result = await onSubmit(payload)
       setUser(result)
+      navigate('/auction')
     } catch (submitError) {
       setError(submitError.message || 'Something went wrong')
     } finally {
