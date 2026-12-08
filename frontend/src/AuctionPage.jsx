@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { getItemLots, itemIconUrl } from './api'
+import { useEffect, useState } from 'react'
+import { getItemLots, getSearchHistory, itemIconUrl } from './api'
 import './Auction.css'
 
 const REGIONS = ['RU', 'EU', 'NA', 'SEA', 'NEA']
@@ -21,15 +21,27 @@ export default function AuctionPage() {
   const [item, setItem] = useState(null)
   const [lots, setLots] = useState([])
   const [total, setTotal] = useState(0)
+  const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [iconError, setIconError] = useState(false)
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-    const query = name.trim()
+  useEffect(() => {
+    getSearchHistory()
+      .then((data) => setHistory(data.items || []))
+      .catch(() => {})
+  }, [])
 
-    if (!query) {
+  function refreshHistory() {
+    getSearchHistory()
+      .then((data) => setHistory(data.items || []))
+      .catch(() => {})
+  }
+
+  async function runSearch(query, selectedRegion) {
+    const trimmed = query.trim()
+
+    if (!trimmed) {
       setItem(null)
       setLots([])
       setTotal(0)
@@ -45,7 +57,7 @@ export default function AuctionPage() {
     setIconError(false)
 
     try {
-      const result = await getItemLots(query, region)
+      const result = await getItemLots(trimmed, selectedRegion)
       setItem(result.item)
       setLots(result.lots || [])
       setTotal(result.total || 0)
@@ -57,7 +69,13 @@ export default function AuctionPage() {
       )
     } finally {
       setLoading(false)
+      refreshHistory()
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    runSearch(name, region)
   }
 
   function handleRegionChange(event) {
@@ -67,6 +85,12 @@ export default function AuctionPage() {
     setTotal(0)
     setError('')
     setIconError(false)
+  }
+
+  function handleHistoryClick(entry) {
+    setName(entry.query)
+    setRegion(entry.region)
+    runSearch(entry.query, entry.region)
   }
 
   const badge =
@@ -107,6 +131,31 @@ export default function AuctionPage() {
         </form>
 
         {error && <p className="message error">{error}</p>}
+
+        {history.length > 0 && (
+          <div className="history">
+            <span className="history-label">Недавние запросы</span>
+            <div className="history-list">
+              {history.map((entry) => (
+                <button
+                  type="button"
+                  className="history-chip"
+                  key={entry.id}
+                  title={entry.query}
+                  onClick={() => handleHistoryClick(entry)}
+                >
+                  {entry.icon ? (
+                    <img src={itemIconUrl(entry.icon)} alt="" />
+                  ) : (
+                    <span className="history-dot" />
+                  )}
+                  <span className="history-name">{entry.item_name || entry.query}</span>
+                  <span className="history-region">{entry.region}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {item && (

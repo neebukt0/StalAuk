@@ -78,6 +78,10 @@ export function getItemLots(name, region) {
     .then((response) => response.data)
 }
 
+export function getSearchHistory() {
+  return api.get('/auction/history').then((response) => response.data)
+}
+
 export function itemIconUrl(path) {
   if (!path) return ''
   if (/^https?:\/\//i.test(path)) return path

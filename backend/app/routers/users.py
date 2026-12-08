@@ -48,6 +48,18 @@ def auth_required(
     return decoded_jwt
 
 
+def optional_auth(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
+) -> dict[str, Any] | None:
+    if credentials is None:
+        return None
+    try:
+        decoded_jwt = decode(credentials.credentials)
+    except Exception:
+        return None
+    return decoded_jwt if decoded_jwt.get("id") is not None else None
+
+
 @router.post(
     "/register",
     response_model=TokenResponse,

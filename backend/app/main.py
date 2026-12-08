@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,12 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.db.database import init_db
 from app.routers import auction, users
 
-ICONS_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "stalzone-database-main"
-    / "global"
-    / "icons"
-)
+ICONS_DIR = eval(os.getenv("ICON_DIR"))
 
 
 @asynccontextmanager
