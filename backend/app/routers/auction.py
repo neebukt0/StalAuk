@@ -12,7 +12,7 @@ load_dotenv()
 router = APIRouter(prefix="/auction", tags=["auction"])
 
 REGIONS = {"RU", "EU", "NA", "SEA", "NEA"}
-API_BASE = os.getenv("STALZONE_API_URL", "https://eapi.stalzone.net").rstrip("/")
+API_BASE = os.getenv("STALZONE_API_URL").rstrip("/")
 CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
 
@@ -61,7 +61,7 @@ def find_item(name: str) -> dict:
         if any(query in value for value in values):
             return {
                 "id": Path(entry.get("data") or "").stem,
-                "name": names.get("en") or names.get("ru"),
+                "name": names.get("ru") or names.get("en"),
                 "icon": entry.get("icon"),
                 "color": entry.get("color"),
             }

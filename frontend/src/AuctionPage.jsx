@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { getItemLots } from './api'
+import { getItemLots, itemIconUrl } from './api'
 import './Auction.css'
 
 const REGIONS = ['RU', 'EU', 'NA', 'SEA', 'NEA']
@@ -23,6 +23,7 @@ export default function AuctionPage() {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [iconError, setIconError] = useState(false)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -41,6 +42,7 @@ export default function AuctionPage() {
     setItem(null)
     setLots([])
     setTotal(0)
+    setIconError(false)
 
     try {
       const result = await getItemLots(query, region)
@@ -64,6 +66,7 @@ export default function AuctionPage() {
     setLots([])
     setTotal(0)
     setError('')
+    setIconError(false)
   }
 
   const badge =
@@ -109,7 +112,17 @@ export default function AuctionPage() {
       {item && (
         <>
           <section className="panel item-card">
-            <div className="item-badge">{badge}</div>
+            <div className="item-badge">
+              {item.icon && !iconError ? (
+                <img
+                  src={itemIconUrl(item.icon)}
+                  alt={item.name}
+                  onError={() => setIconError(true)}
+                />
+              ) : (
+                badge
+              )}
+            </div>
             <div>
               <p className="item-id">{item.id}</p>
               <h2>{item.name}</h2>

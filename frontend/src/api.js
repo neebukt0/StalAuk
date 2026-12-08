@@ -77,3 +77,9 @@ export function getItemLots(name, region) {
     .get('/auction/lots', { params: { name, region } })
     .then((response) => response.data)
 }
+
+export function itemIconUrl(path) {
+  if (!path) return ''
+  if (/^https?:\/\//i.test(path)) return path
+  return `${API_BASE}${path.startsWith('/') ? '' : '/'}${path}`
+}

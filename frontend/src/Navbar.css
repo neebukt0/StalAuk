@@ -7,16 +7,16 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 24px;
-  background: rgba(247, 251, 255, 0.9);
-  border-bottom: 1px solid rgba(24, 34, 48, 0.08);
-  backdrop-filter: blur(10px);
+  background: rgba(11, 17, 32, 0.82);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
 }
 
 .navbar .brand {
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: #182230;
+  color: var(--text);
 }
 
 .navbar nav {
@@ -28,11 +28,11 @@
 
 .navbar nav a {
   font-weight: 600;
-  color: #36506b;
+  color: var(--text-muted);
 }
 
 .navbar nav a:hover {
-  color: #1d6fd8;
+  color: var(--accent);
   text-decoration: none;
 }
 

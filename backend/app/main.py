@@ -1,10 +1,19 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from backend.app.db.database import init_db
 from app.routers import auction, users
+
+ICONS_DIR = (
+    Path(__file__).resolve().parents[2]
+    / "stalzone-database-main"
+    / "global"
+    / "icons"
+)
 
 
 @asynccontextmanager
@@ -23,6 +32,9 @@ app.add_middleware(
 )
 app.include_router(users.router)
 app.include_router(auction.router)
+
+if ICONS_DIR.is_dir():
+    app.mount("/icons", StaticFiles(directory=ICONS_DIR), name="icons")
 
 
 @app.get("/", tags=["health"])
