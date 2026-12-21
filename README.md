@@ -2,6 +2,8 @@
 
 Stalzone auction site and backend API.
 
+Подробная спецификация: [SPEC.md](SPEC.md), [SPEC.docx](SPEC.docx).
+
 ## Backend
 
 Minimal FastAPI application without a frontend.

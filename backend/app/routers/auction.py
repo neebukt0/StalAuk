@@ -14,7 +14,7 @@ load_dotenv()
 
 router = APIRouter(prefix="/auction", tags=["auction"])
 
-REGIONS = {"RU", "EU", "NA", "SEA", "NEA"}
+REGIONS = {"RU", "EU"}
 API_BASE = os.getenv("STALZONE_API_URL").rstrip("/")
 CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
@@ -25,6 +25,13 @@ LISTING = (
     / "global"
     / "listing.json"
 )
+if not LISTING.exists():
+    LISTING = (
+        Path(__file__).resolve().parents[4]
+        / "stalzone-database-main"
+        / "global"
+        / "listing.json"
+    )
 
 
 class ItemRequest(BaseModel):
@@ -35,6 +42,7 @@ OptionalUser = Annotated[dict[str, Any] | None, Depends(optional_auth)]
 
 
 def _normalize_region(region: str) -> str:
+    '''Приводит регион к верхнему регистру и проверяет, что он входит в RU/EU; иначе выбрасывает 400.'''
     value = region.upper()
     if value not in REGIONS:
         raise HTTPException(
@@ -45,6 +53,7 @@ def _normalize_region(region: str) -> str:
 
 
 def _auth_headers() -> dict[str, str]:
+    '''Возвращает заголовки Client-Id и Client-Secret для Stalzone API; при отсутствии ключей — 500.'''
     if not CLIENT_ID or not CLIENT_SECRET:
         raise HTTPException(
             status_code=500,
@@ -54,6 +63,7 @@ def _auth_headers() -> dict[str, str]:
 
 
 def find_item(name: str) -> dict:
+    '''Ищет предмет по подстроке названия в локальном listing.json и возвращает id, имя, иконку, color и признак артефакта.'''
     query = name.strip().casefold()
     if not query:
         raise HTTPException(status_code=400, detail="name must not be empty")
@@ -70,12 +80,14 @@ def find_item(name: str) -> dict:
                 "name": names.get("ru") or names.get("en"),
                 "icon": entry.get("icon"),
                 "color": entry.get("color"),
+                "is_artefact": "/artefact/" in (entry.get("data") or ""),
             }
 
     raise HTTPException(status_code=404, detail="Item not found")
 
 
 def _user_id(user: dict[str, Any] | None) -> int | None:
+    '''Возвращает id авторизованного пользователя или None для анонимного запроса.'''
     return user["id"] if user else None
 
 
@@ -86,6 +98,7 @@ def _save_search(
     item: dict,
     region: str,
 ) -> None:
+    '''Удаляет предыдущую запись этого предмета в регионе и сохраняет текущий поиск в истории.'''
     connection.execute(
         """
         DELETE FROM search_history
@@ -105,11 +118,13 @@ def _save_search(
 
 @router.get("/item", summary="Get item by name")
 def get_item(name: str = Query(..., min_length=1)):
+    '''Обрабатывает GET /auction/item — возвращает найденный по имени предмет.'''
     return find_item(name)
 
 
 @router.post("/item", summary="Get item by name")
 def post_item(payload: ItemRequest):
+    '''Обрабатывает POST /auction/item — возвращает найденный по имени предмет из тела запроса.'''
     return find_item(payload.name)
 
 
@@ -119,6 +134,7 @@ def get_history(
     user: OptionalUser,
     limit: int = Query(10, ge=1, le=50),
 ):
+    '''Возвращает последние запросы пользователя или анонимные запросы из search_history.'''
     rows = connection.execute(
         """
         SELECT id, query, item_id, item_name, icon, region, created_at
@@ -138,12 +154,15 @@ async def get_lots(
     user: OptionalUser,
     name: str = Query(..., min_length=1),
     region: str = Query("EU", description="RU, EU, NA, SEA or NEA"),
-    limit: int = Query(20, ge=1, le=50),
 ):
+    '''Ищет предмет, получает до 200 лотов Stalzone, сортирует их по цене и возвращает вместе с данными предмета.'''
     item = find_item(name)
     normalized = _normalize_region(region)
     _save_search(connection, _user_id(user), name.strip(), item, normalized)
-    params = {"limit": limit, "additional": "false"}
+    params = {
+        "limit": 200,
+        "additional": "true" if item.get("is_artefact") else "false",
+    }
 
     try:
         async with httpx.AsyncClient(timeout=15) as client:
@@ -167,9 +186,13 @@ async def get_lots(
         )
 
     data = response.json()
+    lots = sorted(
+        data.get("lots", []),
+        key=lambda lot: lot.get("buyoutPrice") or lot.get("startPrice") or 0,
+    )
     return {
         "region": normalized,
         "item": item,
         "total": data.get("total", 0),
-        "lots": data.get("lots", []),
+        "lots": lots,
     }

@@ -13,6 +13,7 @@ router = APIRouter(prefix="/users", tags=["users"])
 
 
 def connection_dependency():
+    '''Открывает соединение с SQLite на время запроса и закрывает его после ответа.'''
     connection = get_connection()
     try:
         yield connection
@@ -27,6 +28,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 def auth_required(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> dict[str, Any]:
+    '''Проверяет Bearer-токен и возвращает данные пользователя; без токена — 401.'''
     if credentials is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -51,6 +53,7 @@ def auth_required(
 def optional_auth(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
 ) -> dict[str, Any] | None:
+    '''Проверяет Bearer-токен, но при отсутствии или ошибке возвращает None.'''
     if credentials is None:
         return None
     try:
@@ -67,6 +70,7 @@ def optional_auth(
     summary="Register a new user",
 )
 def register_user(user: UserCreate, connection: ConnectionDep):
+    '''Создаёт пользователя, хеширует пароль bcrypt и возвращает JWT; дубликаты — 409.'''
     password_hash = hash_password(user.password)
 
     try:
@@ -102,6 +106,7 @@ def register_user(user: UserCreate, connection: ConnectionDep):
     summary="Login user",
 )
 def login_user(user: UserLogin, connection: ConnectionDep):
+    '''Проверяет email и пароль и возвращает JWT; неверные данные — 401.'''
     row = connection.execute(
         "SELECT id, email, username, password_hash, created_at FROM users WHERE email = ?",
         (user.email,),
@@ -125,6 +130,7 @@ def read_current_user(
     decoded_jwt: Annotated[dict[str, Any], Depends(auth_required)],
     connection: ConnectionDep,
 ):
+    '''Возвращает данные текущего пользователя по id из JWT.'''
     row = connection.execute(
         "SELECT id, email, username, created_at FROM users WHERE id = ?",
         (decoded_jwt["id"],),

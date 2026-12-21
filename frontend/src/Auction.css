@@ -185,6 +185,13 @@
   font-weight: 700;
 }
 
+.rarity-field {
+  display: grid;
+  gap: 4px;
+  max-width: 220px;
+  margin-top: 12px;
+}
+
 .lots-list {
   display: grid;
   gap: 10px;

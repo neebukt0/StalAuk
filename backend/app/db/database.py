@@ -10,12 +10,14 @@ DB_PATH = eval(os.getenv("DB_PATH"))
 
 
 def get_connection() -> sqlite3.Connection:
+    '''Создаёт соединение SQLite с row_factory=sqlite3.Row.'''
     connection = sqlite3.connect(DB_PATH, check_same_thread=False)
     connection.row_factory = sqlite3.Row
     return connection
 
 
 def init_db() -> None:
+    '''Создаёт таблицы users и search_history и индекс при старте приложения.'''
     with get_connection() as connection:
         connection.execute(
             """

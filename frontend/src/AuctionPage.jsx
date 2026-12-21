@@ -4,6 +4,15 @@ import './Auction.css'
 
 const REGIONS = ['RU', 'EU', 'NA', 'SEA', 'NEA']
 
+const RARITIES = [
+  { value: 0, label: 'Обычный' },
+  { value: 1, label: 'Необычный' },
+  { value: 2, label: 'Особый' },
+  { value: 3, label: 'Редкий' },
+  { value: 4, label: 'Исключительный' },
+  { value: 5, label: 'Легендарный' },
+]
+
 function formatPrice(value) {
   if (value === null || value === undefined || Number(value) === 0) return '—'
   return Number(value).toLocaleString('ru-RU')
@@ -20,11 +29,11 @@ export default function AuctionPage() {
   const [region, setRegion] = useState('EU')
   const [item, setItem] = useState(null)
   const [lots, setLots] = useState([])
-  const [total, setTotal] = useState(0)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [iconError, setIconError] = useState(false)
+  const [rarity, setRarity] = useState('')
 
   useEffect(() => {
     getSearchHistory()
@@ -44,8 +53,7 @@ export default function AuctionPage() {
     if (!trimmed) {
       setItem(null)
       setLots([])
-      setTotal(0)
-      setError('Введите название предмета')
+        setError('Введите название предмета')
       return
     }
 
@@ -53,14 +61,13 @@ export default function AuctionPage() {
     setError('')
     setItem(null)
     setLots([])
-    setTotal(0)
     setIconError(false)
+    setRarity('')
 
     try {
       const result = await getItemLots(trimmed, selectedRegion)
       setItem(result.item)
       setLots(result.lots || [])
-      setTotal(result.total || 0)
     } catch (searchError) {
       setError(
         searchError.status === 404
@@ -82,9 +89,9 @@ export default function AuctionPage() {
     setRegion(event.target.value)
     setItem(null)
     setLots([])
-    setTotal(0)
     setError('')
     setIconError(false)
+    setRarity('')
   }
 
   function handleHistoryClick(entry) {
@@ -95,6 +102,12 @@ export default function AuctionPage() {
 
   const badge =
     item?.name?.replace(/[«»"]/g, '').trim().charAt(0).toUpperCase() || '?'
+
+  const needRarity = Boolean(item?.is_artefact) && !rarity
+  const visibleLots = (item?.is_artefact && rarity
+    ? lots.filter((lot) => Number(lot.additional?.qlt) === Number(rarity))
+    : lots
+  ).slice(0, 20)
 
   return (
     <main className="auction-page">
@@ -176,20 +189,37 @@ export default function AuctionPage() {
               <p className="item-id">{item.id}</p>
               <h2>{item.name}</h2>
               <span className="item-color">{item.color || '—'}</span>
+              {item.is_artefact && (
+                <label className="rarity-field">
+                  Редкость
+                  <select value={rarity} onChange={(event) => setRarity(event.target.value)}>
+                    <option value="">Выберите редкость</option>
+                    {RARITIES.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           </section>
 
           <section className="panel">
             <div className="panel-header">
               <h2>Активные лоты</h2>
-              <span className="muted small">Найдено: {total}</span>
+              <span className="muted small">
+                Найдено: {needRarity ? '—' : visibleLots.length}
+              </span>
             </div>
 
-            {lots.length === 0 ? (
+            {needRarity ? (
+              <p className="muted">Выберите редкость артефакта, чтобы увидеть лоты.</p>
+            ) : visibleLots.length === 0 ? (
               <p className="muted">Активных лотов нет.</p>
             ) : (
               <div className="lots-list">
-                {lots.map((lot, index) => (
+                {visibleLots.map((lot, index) => (
                   <article className="lot-row" key={`${lot.startTime}-${index}`}>
                     <div>
                       <p className="lot-price">

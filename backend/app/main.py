@@ -10,10 +10,13 @@ from backend.app.db.database import init_db
 from app.routers import auction, users
 
 ICONS_DIR = eval(os.getenv("ICON_DIR"))
+if not ICONS_DIR.is_dir():
+    ICONS_DIR = Path(__file__).resolve().parents[3] / "stalzone-database-main" / "global" / "icons"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    '''Инициализирует базу данных при старте приложения и завершает работу при остановке.'''
     init_db()
     yield
 
@@ -35,4 +38,5 @@ if ICONS_DIR.is_dir():
 
 @app.get("/", tags=["health"])
 def root():
+    '''Health-check: возвращает статус работы API.'''
     return {"status": "ok"}
