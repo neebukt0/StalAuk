@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+from time import monotonic
 from typing import Annotated, Any
 
 import httpx
@@ -15,6 +16,8 @@ load_dotenv()
 router = APIRouter(prefix="/auction", tags=["auction"])
 
 REGIONS = {"RU", "EU"}
+CACHE_TTL_SECONDS = 60
+LOTS_CACHE: dict[tuple[str, str], tuple[float, dict]] = {}
 API_BASE = os.getenv("STALZONE_API_URL").rstrip("/")
 CLIENT_ID = os.getenv("CLIENT_ID")
 CLIENT_SECRET = os.getenv("CLIENT_SECRET")
@@ -155,10 +158,16 @@ async def get_lots(
     name: str = Query(..., min_length=1),
     region: str = Query("EU", description="RU, EU, NA, SEA or NEA"),
 ):
-    '''Ищет предмет, получает до 200 лотов Stalzone, сортирует их по цене и возвращает вместе с данными предмета.'''
+    '''Ищет предмет, возвращает кэш до 1 минуты или получает до 200 лотов Stalzone, сортирует их по цене.'''
     item = find_item(name)
     normalized = _normalize_region(region)
     _save_search(connection, _user_id(user), name.strip(), item, normalized)
+
+    key = (item["id"], normalized)
+    cached = LOTS_CACHE.get(key)
+    if cached and monotonic() - cached[0] < CACHE_TTL_SECONDS:
+        return cached[1]
+
     params = {
         "limit": 200,
         "additional": "true" if item.get("is_artefact") else "false",
@@ -190,9 +199,11 @@ async def get_lots(
         data.get("lots", []),
         key=lambda lot: lot.get("buyoutPrice") or lot.get("startPrice") or 0,
     )
-    return {
+    result = {
         "region": normalized,
         "item": item,
         "total": data.get("total", 0),
         "lots": lots,
     }
+    LOTS_CACHE[key] = (monotonic(), result)
+    return result
