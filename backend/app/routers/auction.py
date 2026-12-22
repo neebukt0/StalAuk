@@ -156,7 +156,7 @@ async def get_lots(
     connection: ConnectionDep,
     user: OptionalUser,
     name: str = Query(..., min_length=1),
-    region: str = Query("EU", description="RU, EU, NA, SEA or NEA"),
+    region: str = Query("EU", description="RU, EU"),
 ):
     '''Ищет предмет, возвращает кэш до 1 минуты или получает до 200 лотов Stalzone, сортирует их по цене.'''
     item = find_item(name)
